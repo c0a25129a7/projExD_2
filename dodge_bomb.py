@@ -113,14 +113,19 @@ def calc_orientation(
 
 
 def main():
+    # 1. 画面・背景の初期化
     pg.display.set_caption("逃げろ！こうかとん")
     screen = pg.display.set_mode((WIDTH, HEIGHT))
-    bg_img = pg.image.load("fig/pg_bg.jpg")    
+    bg_img = pg.image.load("fig/pg_bg.jpg")  
+
+    # 2. こうかとんの初期化
     kk_img = pg.transform.rotozoom(pg.image.load("fig/3.png"), 0, 0.9)
     kk_imgs = get_kk_imgs()  # 画像辞書を取得
     kk_img = kk_imgs[(0, 0)]
     kk_rct = kk_img.get_rect()
     kk_rct.center = 300, 200
+
+    # 3. 爆弾の初期化
     bb_imgs, bb_accs = init_bb_imgs()  # リスト生成関数を呼び出し
     bb_img = bb_imgs[0]  # 初期爆弾Surface
     bb_img = pg.Surface((20, 20))  # 空のsurface
@@ -130,17 +135,26 @@ def main():
     bb_rct.centerx = random.randint(0, WIDTH)  # 爆弾の初期座標
     bb_rct.centery = random.randint(0, HEIGHT)  # 爆弾の初期座標
     vx, vy = +5, +5  # 爆弾の速度
+
+    # 4. 時間管理の初期化
     clock = pg.time.Clock()
     tmr = 0
+
     while True:
+        # イベント処理（終了判定）
         for event in pg.event.get():
             if event.type == pg.QUIT: 
                 return
+
+        # ゲームオーバー判定
         if kk_rct.colliderect(bb_rct):
             gameover(screen)
             return
+
+        # 背景の描画
         screen.blit(bg_img, [0, 0]) 
 
+        # こうかとんの移動量計算
         key_lst = pg.key.get_pressed()
         sum_mv = [0, 0]
         for key, mv in DELTA.items():
@@ -155,17 +169,23 @@ def main():
         #    sum_mv[0] -= 5
         #if key_lst[pg.K_RIGHT]:
         #   sum_mv[0] += 5
+
+        # こうかとんの移動
         kk_rct.move_ip(sum_mv)
         if check_bound(kk_rct) != (True, True):
             kk_rct.move_ip(-sum_mv[0], -sum_mv[1])
         kk_img = kk_imgs[tuple(sum_mv)]
         screen.blit(kk_img, kk_rct)
+
+        # 爆弾の追尾・拡大・加速度計算
         vx, vy = calc_orientation(bb_rct, kk_rct, (vx, vy))
         avx = vx * bb_accs[min(tmr // 500, 9)]  # 横方向加速度反映
         avy = vy * bb_accs[min(tmr // 500, 9)]  # 縦方向加速度反映
         bb_img = bb_imgs[min(tmr // 500, 9)]  # 時間経過で爆弾拡大
         bb_rct.width = bb_img.get_rect().width  # Rectの幅を更新
         bb_rct.height = bb_img.get_rect().height  # Rectの高さを更新
+
+        # 爆弾の移動・壁反射・描画
         bb_rct.move_ip(avx, avy)  # vx, vy から avx, avy に変更
         bb_rct.move_ip(vx, vy)
         yoko, tate = check_bound(bb_rct)
@@ -174,6 +194,8 @@ def main():
         if not tate:
             vy *= -1
         screen.blit(bb_img, bb_rct)
+
+        # 画面更新とフレームレート制御
         pg.display.update()
         tmr += 1
         clock.tick(50)

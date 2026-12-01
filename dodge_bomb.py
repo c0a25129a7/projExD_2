@@ -1,3 +1,4 @@
+import math
 import os
 import random
 import sys
@@ -91,6 +92,25 @@ def get_kk_imgs() -> dict[tuple[int, int], pg.Surface]:
     }
     return kk_dict
 
+def calc_orientation(
+    org: pg.Rect,
+    dst: pg.Rect,
+    current_xy: tuple[float, float],
+) -> tuple[float, float]: 
+    """
+    orgから見てdstがある方向への正規化済み速度ベクトルを返す
+    距離が300未満の場合は慣性としてcurrent_xyをそのまま返す
+    引数:org（出発点Rect），dst（目標点Rect），current_xy（現在の速度タプル）
+    戻り値:タプル（横方向速度，縦方向速度）
+    """
+    dx = dst.centerx - org.centerx
+    dy = dst.centery - org.centery
+    norm = math.hypot(dx, dy)
+    if norm < 500:  # 慣性に切り替わる距離
+        return current_xy
+    scale = math.sqrt(18) / norm  # 追尾時の基本速度
+    return dx * scale, dy * scale
+
 
 def main():
     pg.display.set_caption("逃げろ！こうかとん")
@@ -140,6 +160,7 @@ def main():
             kk_rct.move_ip(-sum_mv[0], -sum_mv[1])
         kk_img = kk_imgs[tuple(sum_mv)]
         screen.blit(kk_img, kk_rct)
+        vx, vy = calc_orientation(bb_rct, kk_rct, (vx, vy))
         avx = vx * bb_accs[min(tmr // 500, 9)]  # 横方向加速度反映
         avy = vy * bb_accs[min(tmr // 500, 9)]  # 縦方向加速度反映
         bb_img = bb_imgs[min(tmr // 500, 9)]  # 時間経過で爆弾拡大
